@@ -1,6 +1,6 @@
 # 手打与音源导入
 
-如果手里的是源码，请先确认是否已经有另行提供的玩家包。**玩家包解压后能看到 `main.adofai`**。离线导入工具本身不会生成谱面。
+在 [Releases](https://github.com/sunnm111/orbit-ink/releases) 的 Assets 下选择 Plain 或 Game。**玩家包解压后能看到 `main.adofai`**。离线导入工具本身不会生成谱面。
 
 | 玩家包 | 适用场景 | 包内特别文件 |
 | --- | --- | --- |
