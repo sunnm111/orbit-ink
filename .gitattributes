@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.f16 binary
+*.gz binary
+installer/vendor/vorbis.js -diff
+installer/impacts.js -diff
+visuals/data/*.json -diff
+visuals/KeyRain/poses08.json -diff

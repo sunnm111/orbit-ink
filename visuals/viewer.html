@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob:; connect-src blob:; base-uri 'none'">
+<title>Orbit Ink · 活字拆解</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:24px;color:#fff1d6;background:radial-gradient(ellipse at 0 0,#301321,transparent 48%),#090b12;font:14px system-ui,"Microsoft YaHei",sans-serif;max-width:min(1400px,147vh)}header,footer,section,div{display:flex;gap:16px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+h1{margin:0;font:italic bold 40px Georgia;letter-spacing:-2px}header{margin-bottom:12px}small,#info{font:13px Consolas,monospace;letter-spacing:.07em;color:#8fe5fe}canvas{display:block;width:100%;border-radius:6px;background:#050510;border:1px solid #eee2}button{border:1px solid #38404c;background:#111823;border-radius:6px;padding:8px 13px;color:inherit;cursor:pointer;font:inherit}button:hover{border-color:#ffd496}#play{background:#ffd496;color:#18100f;font-weight:700;min-width:72px}label{cursor:pointer}input{accent-color:#7adfff}#seek{width:100%;margin:16px 0}button:disabled{opacity:.5}footer{border-top:1px solid #eee2;padding-top:14px;color:#9ba6b6;font-size:13px;margin-top:18px}nav{display:flex;flex-wrap:wrap;gap:6px}fieldset{padding:0;border:0;margin:0}
+</style>
+<header><div><h1>Orbit Ink</h1><small>27　/　活字拆解</small></div><span id="info" role="status">准备 WebGL 2…</span></header>
+<canvas width="1600" height="900" aria-label="最后副歌的无声画面"></canvas>
+<fieldset disabled><input id="seek" aria-label="帧" type="range" min="9862" max="10747" value="9900">
+<section><nav><button id="play">播放</button><button id="prev" aria-label="上一帧">−1</button><button id="next" aria-label="下一帧">+1</button></nav>
+<nav><button data-f="9900">活字</button><button data-f="10148">翻面</button><button data-f="10488">拆解</button><button data-f="10602">落井</button><button data-f="10715">回环</button></nav>
+<div><label><input type="checkbox" id="fx" checked> 光效</label><label><input type="checkbox" id="track" checked> 轨道</label><label><input type="checkbox" id="rain" checked> 键雨</label></div></section></fieldset>
+<footer><span>含频闪、旋转画面。可用 ← → 逐帧查看，空格播放或暂停。</span><span>AI 辅助创作　·　1600 × 900　/　60 FPS　·　无声</span></footer>
+<script>
+/*BUILD*/
+const $=q=>document.querySelector(q), info=$('#info'), seek=$('#seek');
+const context=$('canvas').getContext('2d');
+let frame=9900,timer=0;
+function show(n){
+ frame=Math.min(10747,Math.max(9862,n));seek.value=frame;
+ const opt={};for(const k of ['fx','rain','track'])opt[k]=$('#'+k).checked;
+ context.drawImage(Orbit.draw(frame,opt),0,0);
+ info.textContent='F '+frame+'　/　'+((frame-9862)/60).toFixed(3)+' s　·　886 FRAMES';
+}
+function stop(){cancelAnimationFrame(timer);timer=0;$('#play').textContent='播放'}
+function go(n){stop();show(n)}
+function play(){
+ if(timer)return stop();
+ if(frame===10747)frame=9862;
+ const start=performance.now(),origin=frame;
+ $('#play').textContent='暂停';
+ function tick(t){
+   const n=origin+Math.max(0,Math.floor(.06*(t-start)));
+   if(n!==frame)show(n);
+   if(n>=10747)return stop();
+   timer=requestAnimationFrame(tick);
+ }
+ timer=requestAnimationFrame(tick);
+}
+seek.oninput=()=>go(+seek.value);
+$('#play').onclick=play;$('#prev').onclick=()=>go(frame-1);$('#next').onclick=()=>go(frame+1);
+for(const el of document.querySelectorAll('button[data-f]'))el.onclick=()=>go(+el.dataset.f);
+for(const el of document.querySelectorAll('[type=checkbox]'))el.onchange=()=>show(frame);
+document.onkeydown=e=>{
+ if(!window.ready||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.code==='Space'&&!e.target.matches('button,input[type=checkbox]')){e.preventDefault();play()}
+ if(['ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();go(frame+(e.code==='ArrowRight'?1:-1))}
+};
+document.onvisibilitychange=()=>{if(document.hidden)stop()};
+(async()=>{
+ const urls={};
+ try{
+  for(const [name,data] of Object.entries(packed)){
+   const stream=new Blob([Uint8Array.from(atob(data),x=>x.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'));
+   urls[name]=URL.createObjectURL(new Blob([await new Response(stream).arrayBuffer()],{type:name.endsWith('png')?'image/png':'application/octet-stream'}));
+  }
+  await Orbit.init(k=>urls[k]);show(frame);$('fieldset').disabled=false;window.ready=true;
+ }catch(err){info.textContent='请开启硬件加速并使用支持 WebGL 2 的新版浏览器。'+err.message;window.failed=true;console.error(err)}
+ finally{Object.values(urls).forEach(u=>URL.revokeObjectURL(u))}
+})();
+</script></html>

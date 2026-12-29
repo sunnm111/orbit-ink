@@ -3,6 +3,7 @@ node_modules/
 out/
 dist/
 compiled.js
+/visuals/public/duet.f16
 Studio.html
 *.zip
 *.7z
